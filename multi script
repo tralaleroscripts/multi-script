@@ -1,0 +1,556 @@
+-- Tralalero Scripts
+-- Script con sistema de Key
+
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hum = char:WaitForChild("Humanoid")
+local hrp = char:WaitForChild("HumanoidRootPart")
+
+-- Variables
+local correctKey = "TralaleroTop"
+local authenticated = false
+local flying = false
+local noclipping = false
+local savedPosition = nil
+local flySpeed = 50
+local flyConnection = nil
+local noclipConnection = nil
+local afkConnection = nil
+local espEnabled = false
+local espObjects = {}
+
+-- Crear GUI de Key
+local ScreenGui = Instance.new("ScreenGui")
+local KeyFrame = Instance.new("Frame")
+local KeyTitle = Instance.new("TextLabel")
+local KeyInput = Instance.new("TextBox")
+local SubmitBtn = Instance.new("TextButton")
+local GetKeyBtn = Instance.new("TextButton")
+local CloseKeyBtn = Instance.new("TextButton")
+
+ScreenGui.Name = "TralaleroKey"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.ResetOnSpawn = false
+
+-- Frame de Key
+KeyFrame.Name = "KeyFrame"
+KeyFrame.Parent = ScreenGui
+KeyFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+KeyFrame.BorderColor3 = Color3.fromRGB(220, 50, 50)
+KeyFrame.BorderSizePixel = 3
+KeyFrame.Position = UDim2.new(0.5, -200, 0.5, -150)
+KeyFrame.Size = UDim2.new(0, 400, 0, 300)
+KeyFrame.Active = true
+KeyFrame.Draggable = true
+
+local KeyCorner = Instance.new("UICorner")
+KeyCorner.CornerRadius = UDim.new(0, 12)
+KeyCorner.Parent = KeyFrame
+
+-- Título Key
+KeyTitle.Parent = KeyFrame
+KeyTitle.BackgroundTransparency = 1
+KeyTitle.Position = UDim2.new(0, 0, 0.05, 0)
+KeyTitle.Size = UDim2.new(1, 0, 0, 40)
+KeyTitle.Font = Enum.Font.GothamBold
+KeyTitle.Text = '<font color="rgb(255,255,255)">Tralalero</font><font color="rgb(100,149,237)">Scripts</font>'
+KeyTitle.RichText = true
+KeyTitle.TextSize = 28
+KeyTitle.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Subtítulo
+local KeySubtitle = Instance.new("TextLabel")
+KeySubtitle.Parent = KeyFrame
+KeySubtitle.BackgroundTransparency = 1
+KeySubtitle.Position = UDim2.new(0, 0, 0.2, 0)
+KeySubtitle.Size = UDim2.new(1, 0, 0, 25)
+KeySubtitle.Font = Enum.Font.Gotham
+KeySubtitle.Text = "Enter Key to Continue"
+KeySubtitle.TextColor3 = Color3.fromRGB(200, 200, 200)
+KeySubtitle.TextSize = 16
+
+-- Input de Key
+KeyInput.Parent = KeyFrame
+KeyInput.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+KeyInput.BorderSizePixel = 0
+KeyInput.Position = UDim2.new(0.1, 0, 0.4, 0)
+KeyInput.Size = UDim2.new(0.8, 0, 0, 45)
+KeyInput.Font = Enum.Font.Gotham
+KeyInput.PlaceholderText = "Enter Key Here..."
+KeyInput.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+KeyInput.Text = ""
+KeyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyInput.TextSize = 16
+KeyInput.ClearTextOnFocus = false
+
+local InputCorner = Instance.new("UICorner")
+InputCorner.CornerRadius = UDim.new(0, 8)
+InputCorner.Parent = KeyInput
+
+-- Botón Submit
+SubmitBtn.Parent = KeyFrame
+SubmitBtn.BackgroundColor3 = Color3.fromRGB(100, 200, 100)
+SubmitBtn.BorderSizePixel = 0
+SubmitBtn.Position = UDim2.new(0.1, 0, 0.65, 0)
+SubmitBtn.Size = UDim2.new(0.35, 0, 0, 45)
+SubmitBtn.Font = Enum.Font.GothamBold
+SubmitBtn.Text = "Submit"
+SubmitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SubmitBtn.TextSize = 16
+
+local SubmitCorner = Instance.new("UICorner")
+SubmitCorner.CornerRadius = UDim.new(0, 8)
+SubmitCorner.Parent = SubmitBtn
+
+-- Botón Get Key
+GetKeyBtn.Parent = KeyFrame
+GetKeyBtn.BackgroundColor3 = Color3.fromRGB(100, 149, 237)
+GetKeyBtn.BorderSizePixel = 0
+GetKeyBtn.Position = UDim2.new(0.55, 0, 0.65, 0)
+GetKeyBtn.Size = UDim2.new(0.35, 0, 0, 45)
+GetKeyBtn.Font = Enum.Font.GothamBold
+GetKeyBtn.Text = "Get Key"
+GetKeyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+GetKeyBtn.TextSize = 16
+
+local GetKeyCorner = Instance.new("UICorner")
+GetKeyCorner.CornerRadius = UDim.new(0, 8)
+GetKeyCorner.Parent = GetKeyBtn
+
+-- Botón cerrar Key
+CloseKeyBtn.Parent = KeyFrame
+CloseKeyBtn.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+CloseKeyBtn.BorderSizePixel = 0
+CloseKeyBtn.Position = UDim2.new(0.9, 0, 0.02, 0)
+CloseKeyBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseKeyBtn.Font = Enum.Font.GothamBold
+CloseKeyBtn.Text = "×"
+CloseKeyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseKeyBtn.TextSize = 18
+
+local CloseKeyCorner = Instance.new("UICorner")
+CloseKeyCorner.CornerRadius = UDim.new(1, 0)
+CloseKeyCorner.Parent = CloseKeyBtn
+
+CloseKeyBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Función para verificar key
+local function checkKey()
+    if KeyInput.Text == correctKey then
+        authenticated = true
+        KeyFrame:TweenPosition(UDim2.new(0.5, -200, -0.5, 0), "Out", "Quad", 0.5, true)
+        wait(0.5)
+        KeyFrame:Destroy()
+        loadMainScript()
+    else
+        KeyInput.Text = ""
+        KeyInput.PlaceholderText = "Wrong Key! Try Again..."
+        KeyFrame:TweenSize(UDim2.new(0, 420, 0, 300), "Out", "Elastic", 0.3, true)
+        wait(0.3)
+        KeyFrame:TweenSize(UDim2.new(0, 400, 0, 300), "Out", "Elastic", 0.3, true)
+    end
+end
+
+SubmitBtn.MouseButton1Click:Connect(checkKey)
+KeyInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        checkKey()
+    end
+end)
+
+GetKeyBtn.MouseButton1Click:Connect(function()
+    setclipboard("https://discord.gg/N4DtggYvay")
+    game.StarterGui:SetCore("SendNotification", {
+        Title = "Tralalero Scripts";
+        Text = "Discord link copied to clipboard!";
+        Duration = 5;
+    })
+end)
+
+-- Función para cargar el script principal
+function loadMainScript()
+    -- Crear GUI Principal
+    local MainFrame = Instance.new("Frame")
+    local Header = Instance.new("Frame")
+    local Title = Instance.new("TextLabel")
+    local CloseBtn = Instance.new("TextButton")
+    local MinimizeBtn = Instance.new("TextButton")
+    local ContentFrame = Instance.new("Frame")
+    
+    -- Frame principal con borde rojo
+    MainFrame.Name = "MainFrame"
+    MainFrame.Parent = ScreenGui
+    MainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    MainFrame.BorderColor3 = Color3.fromRGB(220, 50, 50)
+    MainFrame.BorderSizePixel = 3
+    MainFrame.Position = UDim2.new(0.35, 0, 0.25, 0)
+    MainFrame.Size = UDim2.new(0, 450, 0, 480)
+    MainFrame.Active = true
+    MainFrame.Draggable = true
+    MainFrame.ClipsDescendants = false
+    
+    local MainCorner = Instance.new("UICorner")
+    MainCorner.CornerRadius = UDim.new(0, 12)
+    MainCorner.Parent = MainFrame
+    
+    -- Header oscuro
+    Header.Name = "Header"
+    Header.Parent = MainFrame
+    Header.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    Header.BorderSizePixel = 0
+    Header.Size = UDim2.new(1, 0, 0, 80)
+    Header.ClipsDescendants = false
+    Header.ZIndex = 2
+    
+    local HeaderCorner = Instance.new("UICorner")
+    HeaderCorner.CornerRadius = UDim.new(0, 12)
+    HeaderCorner.Parent = Header
+    
+    -- Título con dos colores
+    Title.Name = "Title"
+    Title.Parent = Header
+    Title.BackgroundTransparency = 1
+    Title.Position = UDim2.new(0, 20, 0, 25)
+    Title.Size = UDim2.new(0.7, 0, 0, 35)
+    Title.Font = Enum.Font.GothamBold
+    Title.Text = '<font color="rgb(255,255,255)">Tralalero</font><font color="rgb(100,149,237)">Scripts</font>'
+    Title.RichText = true
+    Title.TextSize = 24
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+    Title.ZIndex = 3
+    
+    -- Botón minimizar
+    MinimizeBtn.Name = "MinimizeBtn"
+    MinimizeBtn.Parent = Header
+    MinimizeBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    MinimizeBtn.BorderSizePixel = 0
+    MinimizeBtn.Position = UDim2.new(0.88, 0, 0.3, 0)
+    MinimizeBtn.Size = UDim2.new(0, 30, 0, 30)
+    MinimizeBtn.Font = Enum.Font.GothamBold
+    MinimizeBtn.Text = "-"
+    MinimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    MinimizeBtn.TextSize = 20
+    MinimizeBtn.ZIndex = 3
+    
+    local MinCorner = Instance.new("UICorner")
+    MinCorner.CornerRadius = UDim.new(1, 0)
+    MinCorner.Parent = MinimizeBtn
+    
+    -- Botón cerrar
+    CloseBtn.Name = "CloseBtn"
+    CloseBtn.Parent = Header
+    CloseBtn.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+    CloseBtn.BorderSizePixel = 0
+    CloseBtn.Position = UDim2.new(0.78, 0, 0.3, 0)
+    CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+    CloseBtn.Font = Enum.Font.GothamBold
+    CloseBtn.Text = "×"
+    CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    CloseBtn.TextSize = 20
+    CloseBtn.ZIndex = 3
+    
+    local CloseCorner = Instance.new("UICorner")
+    CloseCorner.CornerRadius = UDim.new(1, 0)
+    CloseCorner.Parent = CloseBtn
+    
+    CloseBtn.MouseButton1Click:Connect(function()
+        flying = false
+        noclipping = false
+        espEnabled = false
+        if flyConnection then flyConnection:Disconnect() end
+        if noclipConnection then noclipConnection:Disconnect() end
+        if afkConnection then afkConnection:Disconnect() end
+        for _, obj in pairs(espObjects) do
+            if obj and obj.Parent then obj:Destroy() end
+        end
+        ScreenGui:Destroy()
+    end)
+    
+    local minimized = false
+    MinimizeBtn.MouseButton1Click:Connect(function()
+        minimized = not minimized
+        if minimized then
+            MainFrame:TweenSize(UDim2.new(0, 450, 0, 80), "Out", "Quad", 0.3, true)
+            ContentFrame.Visible = false
+        else
+            MainFrame:TweenSize(UDim2.new(0, 450, 0, 480), "Out", "Quad", 0.3, true)
+            ContentFrame.Visible = true
+        end
+    end)
+    
+    -- Frame de contenido
+    ContentFrame.Name = "ContentFrame"
+    ContentFrame.Parent = MainFrame
+    ContentFrame.BackgroundTransparency = 1
+    ContentFrame.Position = UDim2.new(0, 0, 0.2, 0)
+    ContentFrame.Size = UDim2.new(1, 0, 0.8, 0)
+    ContentFrame.ClipsDescendants = false
+    
+    -- Función para crear toggles
+    local function createToggle(name, position, callback)
+        local ToggleFrame = Instance.new("Frame")
+        local ToggleLabel = Instance.new("TextLabel")
+        local ToggleButton = Instance.new("TextButton")
+        local Circle = Instance.new("Frame")
+        
+        ToggleFrame.Parent = ContentFrame
+        ToggleFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+        ToggleFrame.BorderSizePixel = 0
+        ToggleFrame.Position = position
+        ToggleFrame.Size = UDim2.new(0, 400, 0, 50)
+        ToggleFrame.AnchorPoint = Vector2.new(0.5, 0)
+        
+        local FrameCorner = Instance.new("UICorner")
+        FrameCorner.CornerRadius = UDim.new(0, 10)
+        FrameCorner.Parent = ToggleFrame
+        
+        ToggleLabel.Parent = ToggleFrame
+        ToggleLabel.BackgroundTransparency = 1
+        ToggleLabel.Position = UDim2.new(0, 20, 0, 0)
+        ToggleLabel.Size = UDim2.new(0.65, 0, 1, 0)
+        ToggleLabel.Font = Enum.Font.GothamSemibold
+        ToggleLabel.Text = name
+        ToggleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        ToggleLabel.TextSize = 16
+        ToggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+        
+        ToggleButton.Parent = ToggleFrame
+        ToggleButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        ToggleButton.BorderSizePixel = 0
+        ToggleButton.Position = UDim2.new(0.78, 0, 0.25, 0)
+        ToggleButton.Size = UDim2.new(0, 60, 0, 25)
+        ToggleButton.Text = ""
+        
+        local BtnCorner = Instance.new("UICorner")
+        BtnCorner.CornerRadius = UDim.new(1, 0)
+        BtnCorner.Parent = ToggleButton
+        
+        Circle.Parent = ToggleButton
+        Circle.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+        Circle.BorderSizePixel = 0
+        Circle.Position = UDim2.new(0.08, 0, 0.1, 0)
+        Circle.Size = UDim2.new(0, 20, 0, 20)
+        
+        local CircleCorner = Instance.new("UICorner")
+        CircleCorner.CornerRadius = UDim.new(1, 0)
+        CircleCorner.Parent = Circle
+        
+        local enabled = false
+        ToggleButton.MouseButton1Click:Connect(function()
+            enabled = not enabled
+            callback(enabled)
+            if enabled then
+                ToggleButton.BackgroundColor3 = Color3.fromRGB(100, 200, 100)
+                Circle:TweenPosition(UDim2.new(0.62, 0, 0.1, 0), "Out", "Quad", 0.2, true)
+                Circle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            else
+                ToggleButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+                Circle:TweenPosition(UDim2.new(0.08, 0, 0.1, 0), "Out", "Quad", 0.2, true)
+                Circle.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+            end
+        end)
+    end
+    
+    -- Función para crear botones
+    local function createButton(name, position, callback, color)
+        local Button = Instance.new("TextButton")
+        
+        Button.Parent = ContentFrame
+        Button.BackgroundColor3 = color or Color3.fromRGB(100, 149, 237)
+        Button.BorderSizePixel = 0
+        Button.Position = position
+        Button.Size = UDim2.new(0, 190, 0, 50)
+        Button.AnchorPoint = Vector2.new(0.5, 0)
+        Button.Font = Enum.Font.GothamBold
+        Button.Text = name
+        Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+        Button.TextSize = 15
+        
+        local BtnCorner = Instance.new("UICorner")
+        BtnCorner.CornerRadius = UDim.new(0, 10)
+        BtnCorner.Parent = Button
+        
+        Button.MouseButton1Click:Connect(callback)
+        
+        return Button
+    end
+    
+    -- Funciones principales
+    local afkConnection = nil
+    local function toggleAntiAFK(enabled)
+        if afkConnection then
+            afkConnection:Disconnect()
+            afkConnection = nil
+        end
+        
+        if enabled then
+            local VirtualUser = game:GetService("VirtualUser")
+            afkConnection = player.Idled:Connect(function()
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton2(Vector2.new())
+            end)
+            
+            game.StarterGui:SetCore("SendNotification", {
+                Title = "Anti-AFK";
+                Text = "Anti-AFK activated!";
+                Duration = 3;
+            })
+        else
+            game.StarterGui:SetCore("SendNotification", {
+                Title = "Anti-AFK";
+                Text = "Anti-AFK deactivated!";
+                Duration = 3;
+            })
+        end
+    end
+    
+    local function createESP(plr)
+        if plr == player then return end
+        
+        local function addESP(character)
+            if character:FindFirstChild("ESPBox") then return end
+            
+            local highlight = Instance.new("Highlight")
+            highlight.Name = "ESPBox"
+            highlight.Parent = character
+            highlight.FillColor = Color3.fromRGB(255, 0, 0)
+            highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+            highlight.FillTransparency = 0.5
+            highlight.OutlineTransparency = 0
+            
+            table.insert(espObjects, highlight)
+        end
+        
+        if plr.Character then
+            addESP(plr.Character)
+        end
+        
+        plr.CharacterAdded:Connect(function(character)
+            wait(0.5)
+            if espEnabled then
+                addESP(character)
+            end
+        end)
+    end
+    
+    local function toggleESP(enabled)
+        espEnabled = enabled
+        
+        if enabled then
+            for _, v in pairs(game.Players:GetPlayers()) do
+                createESP(v)
+            end
+            
+            game.Players.PlayerAdded:Connect(function(plr)
+                if espEnabled then
+                    createESP(plr)
+                end
+            end)
+            
+            game.StarterGui:SetCore("SendNotification", {
+                Title = "ESP";
+                Text = "ESP activated!";
+                Duration = 3;
+            })
+        else
+            for _, obj in pairs(espObjects) do
+                if obj and obj.Parent then
+                    obj:Destroy()
+                end
+            end
+            espObjects = {}
+            
+            for _, plr in pairs(game.Players:GetPlayers()) do
+                if plr.Character and plr.Character:FindFirstChild("ESPBox") then
+                    plr.Character.ESPBox:Destroy()
+                end
+            end
+            
+            game.StarterGui:SetCore("SendNotification", {
+                Title = "ESP";
+                Text = "ESP deactivated!";
+                Duration = 3;
+            })
+        end
+    end
+    
+    local function toggleNoclip(enabled)
+        noclipping = enabled
+        
+        if noclipConnection then
+            noclipConnection:Disconnect()
+            noclipConnection = nil
+        end
+        
+        if noclipping then
+            noclipConnection = game:GetService("RunService").Stepped:Connect(function()
+                if noclipping then
+                    for _, v in pairs(char:GetDescendants()) do
+                        if v:IsA("BasePart") then
+                            v.CanCollide = false
+                        end
+                    end
+                end
+            end)
+        end
+    end
+    
+    local function toggleSpeed(enabled)
+        if enabled then
+            hum.WalkSpeed = 100
+        else
+            hum.WalkSpeed = 16
+        end
+    end
+    
+    local function toggleJump(enabled)
+        if enabled then
+            hum.JumpPower = 120
+        else
+            hum.JumpPower = 50
+        end
+    end
+    
+    -- Crear elementos de la interfaz
+    createToggle("NoClip", UDim2.new(0.5, 0, 0.02, 0), toggleNoclip)
+    createToggle("Anti-AFK", UDim2.new(0.5, 0, 0.14, 0), toggleAntiAFK)
+    createToggle("ESP", UDim2.new(0.5, 0, 0.26, 0), toggleESP)
+    createToggle("Speed", UDim2.new(0.5, 0, 0.38, 0), toggleSpeed)
+    createToggle("Jump", UDim2.new(0.5, 0, 0.5, 0), toggleJump)
+    
+    createButton("Save TP", UDim2.new(0.3, 0, 0.64, 0), function()
+        savedPosition = hrp.CFrame
+        game.StarterGui:SetCore("SendNotification", {
+            Title = "Tralalero Scripts";
+            Text = "Position saved!";
+            Duration = 3;
+        })
+    end, Color3.fromRGB(80, 180, 80))
+    
+    createButton("Load TP", UDim2.new(0.7, 0, 0.64, 0), function()
+        if savedPosition then
+            hrp.CFrame = savedPosition
+            game.StarterGui:SetCore("SendNotification", {
+                Title = "Tralalero Scripts";
+                Text = "Teleported!";
+                Duration = 3;
+            })
+        else
+            game.StarterGui:SetCore("SendNotification", {
+                Title = "Tralalero Scripts";
+                Text = "No saved position!";
+                Duration = 3;
+            })
+        end
+    end, Color3.fromRGB(220, 80, 80))
+    
+    -- Notificación de carga
+    game.StarterGui:SetCore("SendNotification", {
+        Title = "TralaleroScripts";
+        Text = "Script loaded successfully!";
+        Duration = 5;
+    })
+end
